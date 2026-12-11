@@ -1584,6 +1584,7 @@ function setWarm(){const c=new THREE.Color('#e4ecff').lerp(new THREE.Color('#ffd
 const objs=new Map();
 function ext(it){const c=Math.abs(Math.cos(it.r)),s=Math.abs(Math.sin(it.r));return[c*it.w/2+s*it.d/2,s*it.w/2+c*it.d/2]}
 function clampIt(it){
+ if(it.t==='pwall')return;
  if(T[it.t].wall){let r=rb(it.room);if(!r){r=S.rooms[0];it.room=r.id}const L=wlen(r,it.wall);it.w=Math.min(it.w,L-.1);it.o=Math.max(-L/2+it.w/2,Math.min(L/2-it.w/2,it.o));it.h=Math.min(it.h,S.H-.05);it.y=Math.max(0,Math.min(S.H-it.h-.02,it.y));return}
  const r=roomAt(it.x,it.z),c=Math.cos(it.r),s=Math.sin(it.r);
  /* push the piece back inside, wall by wall, until no corner of its footprint pokes through */
@@ -1635,19 +1636,35 @@ const hCorner=new THREE.MeshBasicMaterial({color:new THREE.Color('#c7744f').conv
 function buildHandles(){hG.clear();if(!wed)return;const k=matchMedia('(pointer:coarse)').matches?1.6:1;
  for(const r of S.rooms){if(focus&&r.id!==focus)continue;
   for(const c of CN){const [x,z]=corner(r,c),m=new THREE.Mesh(new THREE.SphereGeometry(.14*k,18,12),hCorner);m.position.set(x,.06,z);m.renderOrder=10;m.userData.h={r:r.id,c};hG.add(m)}
-  for(const w of'nesw'){const g=geo(r,w),m=new THREE.Mesh(new THREE.BoxGeometry(.4*k,.05,.16*k),hWall);m.position.set(g.cx,.06,g.cz);m.rotation.y=g.th;m.renderOrder=10;m.userData.h={r:r.id,w};hG.add(m)}}}
-function hintText(){$('#hint').textContent=mode==='walk'?'اسحب للنظر حولك · امشِ بـ W A S D أو الأسهم أو الأزرار، وتقدر تمشي من باب لباب':wed?'اسحب النقطة البرتقالية لتحريك زاوية وتمييل الجدار · اسحب المربع الأزرق لتحريك الجدار كله · الغرف الملتصقة تتحرك معها':'اضغط على أي قطعة مرة عشان تختارها، وبعدها اسحبها لتحريكها · النقطة البرتقالية قدامها تلفّها · اسحب الفراغ للدوران'}
+  for(const w of'nesw'){const g=geo(r,w),m=new THREE.Mesh(new THREE.BoxGeometry(.4*k,.05,.16*k),hWall);m.position.set(g.cx,.06,g.cz);m.rotation.y=g.th;m.renderOrder=10;m.userData.h={r:r.id,w};hG.add(m)}}
+ for(const it of S.items){if(it.t!=='pwall'||(focus&&roomAt(it.x,it.z).id!==focus))continue;const ends=pwEnds(it);
+  ends.forEach((e,i)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.14*k,18,12),hCorner);m.position.set(e[0],.06,e[1]);m.renderOrder=10;m.userData.h={pw:it.id,end:i};hG.add(m)});
+  const m=new THREE.Mesh(new THREE.BoxGeometry(.4*k,.05,.16*k),hWall);m.position.set(it.x,.06,it.z);m.rotation.y=it.r;m.renderOrder=10;m.userData.h={pw:it.id,mid:1};hG.add(m)}}
+/* the two ends of a free wall, along its length (local x) */
+function pwEnds(it){const ax=Math.cos(it.r),az=-Math.sin(it.r);return[[it.x-ax*it.w/2,it.z-az*it.w/2],[it.x+ax*it.w/2,it.z+az*it.w/2]]}
+/* an end dropped near a room corner or another free wall's end snaps onto it */
+function snapPt(x,z,skip){let best=null,bd=.2;for(const r of S.rooms)for(const c of CN){const [a,b]=corner(r,c),d=Math.hypot(a-x,b-z);if(d<bd){bd=d;best=[a,b]}}
+ for(const it of S.items){if(it.t!=='pwall'||it.id===skip)continue;for(const [a,b] of pwEnds(it)){const d=Math.hypot(a-x,b-z);if(d<bd){bd=d;best=[a,b]}}}
+ return best||[Math.round(x/.05)*.05,Math.round(z/.05)*.05]}
+function hintText(){$('#hint').textContent=mode==='walk'?'اسحب للنظر حولك · امشِ بـ W A S D أو الأسهم أو الأزرار، وتقدر تمشي من باب لباب':wed?'النقطة البرتقالية تحرّك زاوية أو طرف جدار (تطوّله وتميّله) · المربع الأزرق يحرّك الجدار كله · الغرف الملتصقة تتحرك معها':'اضغط على أي قطعة مرة عشان تختارها، وبعدها اسحبها لتحريكها · النقطة البرتقالية قدامها تلفّها · اسحب الفراغ للدوران'}
 function setWed(on){wed=on;if(wed){select(null);setMode('top');cut=true;cutLabel()}$('#b-walls').classList.toggle('on',wed);$('#b-walls').textContent=wed?'خلصت':'تعديل الجدران';buildHandles();hintText();panel()}
 $('#b-walls').onclick=()=>setWed(!wed);
 /* corners of other rooms closer than this move together, so joined rooms stay joined */
 const GLUE=.36;
 function cornerGroup(r,c){const [x,z]=corner(r,c),out=[{r,c}];for(const q of S.rooms){if(q===r)continue;for(const k of CN){const [a,b]=corner(q,k);if(Math.hypot(a-x,b-z)<GLUE)out.push({r:q,c:k})}}return out}
 function startWallDrag(e){if(!wed||mode==='walk')return false;setRay(e);const h=ray.intersectObjects(hG.children,false)[0];if(!h)return false;
- const p=floorHit(e);if(!p)return false;const u=h.object.userData.h,r=rb(u.r);let mv=[];
+ const p=floorHit(e);if(!p)return false;const u=h.object.userData.h;
+ if(u.pw){const it=byId(u.pw);drag={walls:1,pw:it,u,p0:p,x0:it.x,z0:it.z,ends:pwEnds(it),before:snap(),moved:false};ctl.enabled=false;cv.setPointerCapture(e.pointerId);return true}
+ const r=rb(u.r);let mv=[];
  if(u.c)mv=cornerGroup(r,u.c);else for(const c of WC[u.w])mv.push(...cornerGroup(r,c));
  const seen=new Set();mv=mv.filter(m=>{const k=m.r.id+m.c;if(seen.has(k))return false;seen.add(k);return true}).map(m=>({...m,p0:corner(m.r,m.c)}));
  drag={walls:1,u,mv,n:u.w?outN(geo(r,u.w)):null,p0:p,before:snap(),moved:false};ctl.enabled=false;cv.setPointerCapture(e.pointerId);return true}
 function moveWallDrag(e){const p=floorHit(e);if(!p)return;let dx=p.x-drag.p0.x,dz=p.z-drag.p0.z;
+ if(drag.pw){const it=drag.pw;
+  if(drag.u.mid){it.x=Math.round((drag.x0+dx)/.05)*.05;it.z=Math.round((drag.z0+dz)/.05)*.05}
+  else{const i=drag.u.end,F=drag.ends[1-i],N=snapPt(drag.ends[i][0]+dx,drag.ends[i][1]+dz,it.id),A=i?F:N,Bp=i?N:F,vx=Bp[0]-A[0],vz=Bp[1]-A[1],L=Math.hypot(vx,vz);
+   if(L<.2)return;it.w=Math.round(L*100)/100;it.r=Math.atan2(-vz,vx);it.x=(A[0]+Bp[0])/2;it.z=(A[1]+Bp[1])/2}
+  syncItem(it);buildHandles();drag.moved=true;return}
  if(drag.n){const t=dx*drag.n[0]+dz*drag.n[1];dx=t*drag.n[0];dz=t*drag.n[1]}
  dx=Math.round(dx/.05)*.05;dz=Math.round(dz/.05)*.05;
  for(const m of drag.mv)setCorner(m.r,m.c,m.p0[0]+dx,m.p0[1]+dz);
@@ -1723,7 +1740,7 @@ function act(a){const it=byId(sel);if(!it)return;push();
  else if(a==='dup'){const n=Object.assign({},it,{id:++uid,x:it.x+.3,z:it.z+.3,o:(it.o||0)+it.w+.15});clampIt(n);S.items.push(n);refresh(n);sel=n.id;hl()}
  else if(a==='del'){S.items=S.items.filter(i=>i!==it);const g=objs.get(it.id);g&&g.parent&&g.parent.remove(g);objs.delete(it.id);sel=null;if(HOLE[it.t])buildWalls();hl()}
  save();panel()}
-function add(t){push();const r=rb(focus||cur)||S.rooms[0];const it=T[t].wall?mkR(t,r.id,'n',0):mk(t,r.x,r.z,0,undefined,t==='pwall'?{h:S.H,c:r.wall}:{});S.items.push(it);clampIt(it);refresh(it);select(it.id);save()}
+function add(t){if(wed&&t!=='pwall')setWed(false);push();const r=rb(focus||cur)||S.rooms[0];const it=T[t].wall?mkR(t,r.id,'n',0):mk(t,r.x,r.z,0,undefined,t==='pwall'?{h:S.H,c:r.wall}:{});S.items.push(it);clampIt(it);refresh(it);if(wed&&t==='pwall'){buildHandles();panel()}else select(it.id);save()}
 function rebuild(){syncAll();hl();fillFocus();panel()}
 function doUndo(){const s=hist.pop();if(!s)return;load(JSON.parse(s));if(!byId(sel))sel=null;rebuild();save();$('#b-undo').disabled=!hist.length}
 $('#b-undo').onclick=doUndo;$('#b-undo').disabled=true;
@@ -1767,7 +1784,7 @@ function panel(){
   <h3>المشروع</h3><div class="row">${Object.entries(PROJ).map(([k,n])=>`<button class="btn${k===P?' on':''}" data-proj="${k}">${n}</button>`).join('')}</div>
   <h3>ابدأ من</h3><div class="row3"><button class="btn" data-pre="plan">الجديد</button><button class="btn" data-pre="now">الحالي</button><button class="btn" data-pre="empty">فاضي</button></div>
   ${multi()?`<h3>الغرفة</h3><div class="rooms">${S.rooms.map(x=>`<button class="btn${x===r?' on':''}" data-room="${x.id}">${esc(x.n)}</button>`).join('')}</div>`:''}
-  <h3>الجدران</h3><p class="meta">شغّل «تعديل الجدران» واسحب النقاط البرتقالية في زوايا الغرف عشان تميّل الجدار، أو المربعات الزرقاء عشان تحرّك الجدار كله.</p>
+  <h3>الجدران</h3><p class="meta">شغّل «تعديل الجدران» واسحب النقاط البرتقالية في زوايا الغرف عشان تميّل الجدار، أو المربعات الزرقاء عشان تحرّك الجدار كله. والجدار اللي تضيفه له نقطة في كل طرف (تطوّله وتلفّه) ومربع في نصه (تحرّكه).</p>
   <div class="row"><button class="btn${wed?' on':''}" data-wed="1">${wed?'خلصت تعديل الجدران':'تعديل الجدران'}</button><button class="btn" data-straight="1">رجّع جدران «${esc(r.n)}» مستقيمة</button></div>
   <div class="row" style="margin-top:8px"><button class="btn" data-add="pwall">أضف جدار</button><button class="btn" data-newroom="1">أضف غرفة</button></div>
   <h3>اسم الغرفة</h3><div class="row"><input id="r-name" class="txt" value="${esc(r.n)}" maxlength="30" aria-label="اسم الغرفة">${S.rooms.length>1?`<button class="btn warn" data-delroom="1">احذف الغرفة</button>`:''}</div>
