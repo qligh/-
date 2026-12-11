@@ -85,6 +85,7 @@ input[type=range]{width:100%;accent-color:var(--ac);height:32px}
 </style>
 <style>
 [hidden]{display:none!important}
+.txt{flex:1;min-height:40px;border:1px solid var(--ln);border-radius:10px;padding:0 10px;font:inherit;background:var(--pn);color:var(--ink)}
 .bar select{min-height:40px;border:0;background:none;color:var(--ink);font:inherit;font-size:14px;padding:0 6px;border-radius:8px;cursor:pointer;max-width:150px}
 .bar select:focus-visible{outline:2px solid var(--ac)}
 .rooms{display:flex;flex-wrap:wrap;gap:6px}
@@ -1227,6 +1228,7 @@ const T={
  dryrack:{n:'منشر ملابس',w:1.4,d:.6,h:1,c:'#e9eef3'},
  iron:{n:'طاولة كوي',w:1.2,d:.35,h:.85,c:'#a9aab0'},
  clutter:{n:'أغراض',w:.8,d:.6,h:.8,c:'#c8a27a'},
+ pwall:{n:'جدار',w:2,d:.12,h:2.85,c:'#f1eee8'},
  win:{n:'نافذة',wall:1,w:1.6,h:1.4,y:.8,c:'#e6e0d6'},
  door:{n:'باب',wall:1,w:.9,h:2.1,y:0,c:'oak'},
  open:{n:'فتحة بدون باب',wall:1,w:1,h:2.2,y:0,c:'#f6f4f0'},
@@ -1453,7 +1455,7 @@ function M(c){if(MC[c])return MC[c];let m;
  return MC[c]=m}
 const glow=c=>new THREE.MeshBasicMaterial({color:new THREE.Color(c).convertSRGBToLinear()});
 const CM=new Map();
-const clipM=m=>{if(m.clippingPlanes)return m;if(!CM.has(m)){const k=m.clone();k.clippingPlanes=[cutPlane];CM.set(m,k)}return CM.get(m)};
+const clipM=m=>{if(m.clippingPlanes)return m;if(!CM.has(m)){const k=m.clone();k.clippingPlanes=[cutPlane];k.side=THREE.DoubleSide;CM.set(m,k)}return CM.get(m)};
 function B(g,w,h,d,x,y,z,m,cast=true){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;g.add(o);return o}
 function C(g,rt,rb_,h,x,y,z,m,seg=20){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb_,h,seg),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;g.add(o);return o}
 function Sph(g,sx,sy,sz,x,y,z,m){const o=new THREE.Mesh(new THREE.SphereGeometry(.5,28,18),m);o.scale.set(sx,sy,sz);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;g.add(o);return o}
@@ -1526,7 +1528,8 @@ Object.assign(BUILD,{
  dryrack(g,{w,d,h,c,id}){const m=M(c);for(let i=0;i<5;i++)B(g,w,.012,.012,0,h-.02*i,-d/2+i*d/4,m,false);for(const s of[-1,1])for(const q of[-1,1])B(g,.015,h,.015,s*(w/2-.02),h/2,q*(d/2-.02),M('#5b8fd6'),false);
   const rnd=rng_(id*7+1);for(let i=0;i<5;i++){const ch=.25+rnd()*.3;B(g,.28,ch,.01,-w/2+.25+i*(w-.4)/4,h-ch/2,-d/2+(i%4)*d/4,M(['#f4f4f2','#e3a6c8','#cfd8e3','#f1e6c8'][(rnd()*4)|0]))}},
  iron(g,{w,d,h,c}){B(g,w,.03,d,0,h,0,M(c));const k=M('#55595f');for(const s of[-1,1]){const l=B(g,.025,h*1.12,.025,0,h/2,0,k);l.rotation.z=s*.45}},
- clutter(g,{w,d,h,c}){B(g,w,h*.75,d,0,h*.375,0,M(c));B(g,w*.7,h*.25,d*.8,w*.08,h*.875,0,M(c))}
+ clutter(g,{w,d,h,c}){B(g,w,h*.75,d,0,h*.375,0,M(c));B(g,w*.7,h*.25,d*.8,w*.08,h*.875,0,M(c))},
+ pwall(g,{w,d,h,c}){B(g,w,h,d,0,h/2,0,M(c));for(const z of[-1,1])B(g,w,.08,.012,0,.04,z*(d/2+.006),M('#f6f4f0'),false)}
 });
 
 /* ---------- house shell ---------- */
@@ -1538,7 +1541,7 @@ function floorMat(r){const k=r.floor;if(FM[k])return FM[k];let m;
  if(r.floor==='oak'||r.floor==='tile'){const oak=r.floor==='oak',tx=(oak?wood:tile).clone();tx.needsUpdate=true;tx.repeat.set(1/(oak?1.6:.6),1/(oak?1.6:.6));m=new THREE.MeshStandardMaterial({map:tx,roughness:oak?.6:.35})}
  else m=new THREE.MeshStandardMaterial({color:new THREE.Color(r.floor).convertSRGBToLinear(),roughness:1});return FM[k]=m}
 const WM={};
-const wallMat=c=>WM[c]||(WM[c]=new THREE.MeshStandardMaterial({color:new THREE.Color(c).convertSRGBToLinear(),roughness:.95,clippingPlanes:[cutPlane]}));
+const wallMat=c=>WM[c]||(WM[c]=new THREE.MeshStandardMaterial({color:new THREE.Color(c).convertSRGBToLinear(),roughness:.95,clippingPlanes:[cutPlane],side:THREE.DoubleSide}));
 const bounds=()=>rbox(S.rooms);
 /* floor outline in world x/z, drawn in the x/-z plane and laid flat */
 function outline(r,m){return new THREE.ShapeGeometry(new THREE.Shape(CN.map(c=>{const [x,z]=corner(r,c);return new THREE.Vector2(x+CB[c][0]*m,-(z+CB[c][1]*m))})))}
@@ -1588,7 +1591,7 @@ function clampIt(it){
 function syncItem(it){const old=objs.get(it.id);if(old){old.parent&&old.parent.remove(old);old.traverse(o=>o.geometry&&o.geometry.dispose())}
  const g=new THREE.Group();BUILD[it.t](g,it);g.userData.id=it.id;
  if(T[it.t].wall){const r=rb(it.room),w=walls.find(w=>w.r===r&&w.k===it.wall);if(!w)return;g.position.set(it.o,0,0);g.traverse(o=>{if(o.material)o.material=clipM(o.material)});w.g.add(g)}
- else{g.position.set(it.x,it.y||0,it.z);g.rotation.y=it.r;if(it.t==='rug')g.traverse(o=>o.castShadow=false);itemsG.add(g)}
+ else{g.position.set(it.x,it.y||0,it.z);g.rotation.y=it.r;if(it.t==='rug')g.traverse(o=>o.castShadow=false);if(it.t==='pwall')g.traverse(o=>{if(o.material)o.material=clipM(o.material)});itemsG.add(g)}
  objs.set(it.id,g);if(sel===it.id)hl()}
 function syncAll(){for(const g of objs.values())g.parent&&g.parent.remove(g);objs.clear();buildShell();S.items.filter(i=>!T[i.t].wall).forEach(syncItem)}
 const helper=new THREE.BoxHelper(new THREE.Object3D(),0xc7744f);helper.material.depthTest=false;helper.renderOrder=5;helper.visible=false;scene.add(helper);
@@ -1680,7 +1683,8 @@ function up(e){if(drag){if(drag.moved){if(drag.walls){S.items.forEach(i=>{if(T[i
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 
 /* walking: stay inside a room, or pass through a door or an opening */
-function canStand(x,z){for(const r of S.rooms)if(outBy(r,x,z)<-.2)return true;
+function canStand(x,z){for(const it of S.items){if(it.t!=='pwall')continue;const dx=x-it.x,dz=z-it.z,c=Math.cos(it.r),s=Math.sin(it.r);if(Math.abs(dx*c-dz*s)<it.w/2+.15&&Math.abs(dx*s+dz*c)<it.d/2+.2)return false}
+ for(const r of S.rooms)if(outBy(r,x,z)<-.2)return true;
  for(const it of S.items){if(!HOLE[it.t])continue;const r=rb(it.room);if(!r)continue;const g=geo(r,it.wall),[ax,az]=axis(g),[nx,nz]=outN(g),[X,Z]=wallPos(r,it.wall,it.o),a=Math.abs((x-X)*ax+(z-Z)*az),b=Math.abs((x-X)*nx+(z-Z)*nz);if(a<it.w/2-.12&&b<.6)return true}
  return false}
 for(const b of document.querySelectorAll('#pad button')){const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=1;b.setPointerCapture(e.pointerId)});for(const ev of['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>keys[k]=0)}
@@ -1706,7 +1710,7 @@ function act(a){const it=byId(sel);if(!it)return;push();
  else if(a==='dup'){const n=Object.assign({},it,{id:++uid,x:it.x+.3,z:it.z+.3,o:(it.o||0)+it.w+.15});clampIt(n);S.items.push(n);refresh(n);sel=n.id;hl()}
  else if(a==='del'){S.items=S.items.filter(i=>i!==it);const g=objs.get(it.id);g&&g.parent&&g.parent.remove(g);objs.delete(it.id);sel=null;if(HOLE[it.t])buildWalls();hl()}
  save();panel()}
-function add(t){push();const r=rb(focus||cur)||S.rooms[0];const it=T[t].wall?mkR(t,r.id,'n',0):mk(t,r.x,r.z,0);S.items.push(it);clampIt(it);refresh(it);select(it.id);save()}
+function add(t){push();const r=rb(focus||cur)||S.rooms[0];const it=T[t].wall?mkR(t,r.id,'n',0):mk(t,r.x,r.z,0,undefined,t==='pwall'?{h:S.H,c:r.wall}:{});S.items.push(it);clampIt(it);refresh(it);select(it.id);save()}
 function rebuild(){syncAll();hl();fillFocus();panel()}
 function doUndo(){const s=hist.pop();if(!s)return;load(JSON.parse(s));if(!byId(sel))sel=null;rebuild();save();$('#b-undo').disabled=!hist.length}
 $('#b-undo').onclick=doUndo;$('#b-undo').disabled=true;
@@ -1740,7 +1744,7 @@ function panel(){
   else if(it){const nm=names().find(([i])=>i===it)[1],hasH=!['rug','wshelf'].includes(it.t),hasY=T[it.t].y!==undefined||it.t==='dryer';
    h=`<h2>${nm}</h2><p class="meta" id="pos"></p>
    <div class="row"><button class="btn" data-act="rot90">تدوير 90°</button><button class="btn" data-act="rot15">تدوير 15°</button><button class="btn" data-act="dup">نسخ</button><button class="btn warn" data-act="del">حذف</button></div>
-   <h3>المقاس</h3>${rng('s-w','العرض',.2,3.6,.05,it.w)}${rng('s-d','العمق',.1,2.6,.05,it.d)}${hasH?rng('s-h','الارتفاع',.2,2.85,.05,it.h):''}${hasY?rng('s-y','عن الأرض',0,2.2,.02,it.y):''}
+   <h3>المقاس</h3>${rng('s-w',it.t==='pwall'?'الطول':'العرض',.2,it.t==='pwall'?9:3.6,.05,it.w)}${rng('s-d',it.t==='pwall'?'السماكة':'العمق',.05,2.6,.01,it.d)}${hasH?rng('s-h','الارتفاع',.2,S.H,.05,it.h):''}${hasY?rng('s-y','عن الأرض',0,2.2,.02,it.y):''}
    <h3>اللون</h3>${swHTML(SW,it.c,'col')}
    ${listHTML()}`}
   else h=`<div class="empty">اضغط على أي قطعة أو باب أو نافذة لتعديلها، أو اسحبها مباشرة لتغيير مكانها.</div>${listHTML()}`}
@@ -1752,6 +1756,8 @@ function panel(){
   ${multi()?`<h3>الغرفة</h3><div class="rooms">${S.rooms.map(x=>`<button class="btn${x===r?' on':''}" data-room="${x.id}">${esc(x.n)}</button>`).join('')}</div>`:''}
   <h3>الجدران</h3><p class="meta">شغّل «تعديل الجدران» واسحب النقاط البرتقالية في زوايا الغرف عشان تميّل الجدار، أو المربعات الزرقاء عشان تحرّك الجدار كله.</p>
   <div class="row"><button class="btn${wed?' on':''}" data-wed="1">${wed?'خلصت تعديل الجدران':'تعديل الجدران'}</button><button class="btn" data-straight="1">رجّع جدران «${esc(r.n)}» مستقيمة</button></div>
+  <div class="row" style="margin-top:8px"><button class="btn" data-add="pwall">أضف جدار</button><button class="btn" data-newroom="1">أضف غرفة</button></div>
+  <h3>اسم الغرفة</h3><div class="row"><input id="r-name" class="txt" value="${esc(r.n)}" maxlength="30" aria-label="اسم الغرفة">${S.rooms.length>1?`<button class="btn warn" data-delroom="1">احذف الغرفة</button>`:''}</div>
   <h3>مقاسات «${esc(r.n)}»</h3>${rng('r-W','العرض',1.2,8,.05,r.W)}${rng('r-D','الطول',1.2,9,.05,r.D)}
   ${multi()?rng('r-x','يمين / يسار',-15,15,.05,r.x,'m')+rng('r-z','فوق / تحت',-15,15,.05,r.z,'m'):''}
   <h3>الأرضية</h3><div class="row">${FLOORS.map(([c,n])=>`<button class="btn${r.floor===c?' on':''}" data-floor="${c}">${n}</button>`).join('')}</div>
@@ -1770,6 +1776,11 @@ $('#pbody').addEventListener('click',e=>{const x=e.target.closest('button');if(!
  else if(d.accw){push();r.accW=NEXT[r.accW||'n'];buildWalls();save()}
  else if(d.wed)setWed(!wed);
  else if(d.straight){push();delete r.cn;S.items.forEach(clampIt);syncAll();hl();save()}
+ else if(d.newroom){push();const b=bounds(),id='r'+Date.now().toString(36),n=S.rooms.length+1;
+  S.rooms.push({id,n:'غرفة جديدة',x:Math.round((b.cx+b.w/2+1.65)*20)/20,z:Math.round(b.cz*20)/20,W:3,D:3,floor:'tile',wall:'#f1eee8',accent:'#f1eee8',accW:'n'});
+  cur=id;focus=null;rebuild();setMode($('#v-top').classList.contains('on')?'top':'orbit');save()}
+ else if(d.delroom){if(!confirm('تحذف «'+r.n+'» وكل اللي فيها؟'))return;push();const gone=S.items.filter(i=>T[i.t].wall?i.room===r.id:roomAt(i.x,i.z)===r);
+  S.items=S.items.filter(i=>!gone.includes(i));S.rooms=S.rooms.filter(q=>q!==r);cur=S.rooms[0].id;if(focus===r.id)focus=null;sel=null;rebuild();save()}
  else if(d.wall||d.acc||d.floor){push();if(d.wall){if(r.accent===r.wall)r.accent=d.wall;r.wall=d.wall}if(d.acc)r.accent=d.acc;if(d.floor)r.floor=d.floor;buildShell();save();panel()}});
 $('#pbody').addEventListener('input',e=>{const x=e.target;if(x.type!=='range')return;if(!sliding){push();sliding=true}const v=+x.value,o=x.nextElementSibling,r=rb(cur)||S.rooms[0];
  if(x.id==='r-warm'){S.warm=v;setWarm();o.textContent=Math.round(v*100)+'% دافئ'}
@@ -1779,7 +1790,7 @@ $('#pbody').addEventListener('input',e=>{const x=e.target;if(x.type!=='range')re
   S.items.forEach(clampIt);syncAll();hl()}
  else{const it=byId(sel);it[x.id.slice(2)]=v;if(x.id!=='s-o')o.textContent=cm(v)+' سم';clampIt(it);refresh(it);posOut()}
  save()});
-$('#pbody').addEventListener('change',()=>{sliding=false;if(tab==='sel')panel()});
+$('#pbody').addEventListener('change',e=>{sliding=false;if(e.target.id==='r-name'){const r=rb(cur),v=e.target.value.trim();if(r&&v&&v!==r.n){push();r.n=v;fillFocus();panel();save()}return}if(tab==='sel')panel()});
 
 /* ---------- loop ---------- */
 const tmp=new THREE.Vector3();let last=performance.now();
