@@ -1248,23 +1248,24 @@ const one=d=>({H:d.room.H,warm:d.room.warm,rooms:[Object.assign({id:'r',n:'غر�
 
 /* ---------- presets ----------
    The flat, read from the photos and the video (metres; north = top of the top view):
-   a  big tiled room 4.0 x 6.6: entrance door + window on the south wall, split AC on the east wall,
+   a  big tiled room 4.0 x 6.6: entrance door + window on the south wall, which slants (east end ~1.2 m further north,
+      r.sl), split AC on the east wall,
       an open passage at the east wall's north end, laundry door in the north wall
    l  laundry 3.2 x 2.8 north of it: L counters, window + window AC on its east wall
-   p  dressing passage 3.0 x 2.2 east of it, entered from the big room; dark wardrobes along its south (right) wall,
-      which runs at a slant: about 0.5 further south at the far end (r.sl)
+   p  dressing passage 3.0 x 2.2 east of it, entered from the big room; dark wardrobes on its south (right) side
    w  bathroom 1.8 x 2.1: first door on the left (north) as you enter the passage
    b  small bedroom 3.0 x 3.0: second door on the left, further along; window east, window AC north */
+const SA=Math.atan2(-1.2,-4);
 const FR=()=>[
- {id:'a',n:'غرفة الألعاب',x:0,z:0,W:4,D:6.6},
+ {id:'a',n:'غرفة الألعاب',x:0,z:0,W:4,D:6.6,sl:-1.2},
  {id:'l',n:'غرفة الغسيل',x:-.4,z:-4.85,W:3.2,D:2.8},
- {id:'p',n:'الممر والدواليب',x:3.65,z:-2.2,W:3,D:2.2,sl:.5},
+ {id:'p',n:'الممر والدواليب',x:3.65,z:-2.2,W:3,D:2.2},
  {id:'w',n:'الحمام',x:3.05,z:-4.5,W:1.8,D:2.1},
  {id:'b',n:'غرفة النوم',x:5.6,z:-4.95,W:3,D:3}];
 function flat(look,items){const rooms=FR().map(r=>Object.assign(r,look[r.id]));return{H:2.85,warm:look.warm,rooms,items}}
 const shell=(doorC,curA,curB,blind)=>[
- mkR('door','a','s',1.4,doorC),mkR('open','a','e',-2.8),mkR('door','a','n',.6,doorC),mkR('door','w','s',.4,doorC),mkR('door','b','s',.95,doorC),
- mkR('win','a','s',-.9,curA,{w:1.4}),mkR('split','a','e',-1.2),
+ mkR('door','a','s',1.4,doorC),mkR('open','a','e',-2.2),mkR('door','a','n',.6,doorC),mkR('door','w','s',.4,doorC),mkR('door','b','s',.95,doorC),
+ mkR('win','a','s',-.9,curA,{w:1.4}),mkR('split','a','e',-.6),
  mkR('win','l','e',-.15,blind,{w:1.2,h:1,y:1.2}),mkR('ac','l','e',-1.05),
  mkR('win','b','e',.2,curB,{w:1.4}),mkR('ac','b','n',1.05)];
 const PRE={
@@ -1284,13 +1285,13 @@ const PRE={
    mk('chair',-.95,-1.4,-PI/2,'#1d1f24'),
    mk('tower',-1.75,0,PI/2),
    mk('shelf',-1.3,-3.12,0,'#1d1f24',{w:1}),
-   mk('rug',.15,1,PI/2,'#d9d4cb',{w:2.6,d:2}),
-   mk('slat',1.975,1,-PI/2,'oak',{w:2.4,h:2.85}),
-   mk('tv',1.78,1,-PI/2,'#1d1f24',{w:1.8}),
-   mk('sofa',-1.5,1,PI/2,'#3a3f47',{w:2.2,d:.9}),
-   mk('table',-.3,1,PI/2,'oak'),
+   mk('rug',.15,.8,PI/2,'#d9d4cb',{w:2.4,d:2}),
+   mk('slat',1.975,.8,-PI/2,'oak',{w:2.2,h:2.85}),
+   mk('tv',1.78,.8,-PI/2,'#1d1f24',{w:1.8}),
+   mk('sofa',-1.5,.8,PI/2,'#3a3f47',{w:2.2,d:.9}),
+   mk('table',-.3,.8,PI/2,'oak'),
    mk('bean',.5,-.25,0,'#c7744f'),
-   mk('armchair',.9,2.65,PI,'#c9bfae'),mk('lamp',1.65,2.9),mk('plant',.05,2.95),
+   mk('armchair',.79,2.05,SA,'#c9bfae'),mk('lamp',1.54,2.03,SA),mk('plant',-.02,2.47),
    mkR('art','a','n',-1.35,'#c7744f',{y:1.6}),
    /* laundry */
    mk('washer',-1.7,-5.93,0),mk('dryer',-1.7,-5.93,0,'#f4f4f2',{y:.86}),
@@ -1300,7 +1301,7 @@ const PRE={
    mk('wardrobe',-1.7,-4.4,PI/2,'#f2f0ec',{w:1}),
    mk('basket',-.3,-3.8,0,'#d9d4cb'),
    /* dressing passage */
-   mk('wardrobe',3.7,-1.15,PI-Math.atan(.5/3),'#f2f0ec',{w:3,h:2.6}),
+   mk('wardrobe',3.65,-1.4,PI,'#f2f0ec',{w:3,h:2.6}),
    mkR('mirror','p','n',0,'oak',{h:1.6,y:.3}),
    mk('rug',3.65,-2.6,0,'#d9d4cb',{w:2.6,d:.8}),
    mk('basket',2.45,-1.95,0,'#d9d4cb'),
@@ -1326,15 +1327,15 @@ const PRE={
    mk('clutter',-1.55,-2.75,0,'#d83a55',{w:.8,d:1,h:1.1}),
    mk('clutter',-1.85,-1.5,0,'#2a2a2a',{w:.3,d:.9,h:.75}),
    mk('clutter',1.65,-1.6,0,'#5b8fd6',{w:.5,d:1.2,h:1}),
-   mk('sofa',.85,2.9,PI,'#9a9a9a',{w:1.5,d:.75,h:.7}),
-   mk('armchair',-.35,2.85,PI,'#b08850',{w:.95}),
+   mk('sofa',.74,2.09,SA,'#9a9a9a',{w:1.5,d:.75,h:.7}),
+   mk('armchair',-.47,2.42,SA,'#b08850',{w:.95}),
    mk('counter',-.4,-5.95,0,'#2b2b2e',{w:3.2,c2:'#6b6e74'}),
    mk('sinkc',.9,-5,-PI/2,'#2b2b2e',{c2:'#6b6e74'}),
    mk('upper',-.9,-6.075,0,'#2b2b2e',{w:2.2}),
    mk('washer',.2,-3.82,PI),mk('dryer',-.45,-3.82,PI),
    mk('chair',-1.7,-4.4,PI/2,'#5a4a3a'),
-   mk('wardrobe',3.7,-1.15,PI-Math.atan(.5/3),'#3b2b27',{w:3,h:2.5}),
-   mk('rack',3.3,-2.9,0),mk('iron',4.5,-2.1,.3),mk('basket',2.5,-1.95,0,'#55595f'),
+   mk('wardrobe',3.65,-1.4,PI,'#3b2b27',{w:3,h:2.5}),
+   mk('rack',3.3,-2.9,0),mk('iron',4.5,-2.25,.3),mk('basket',2.5,-1.95,0,'#55595f'),
    mk('wardrobe',4.375,-5.6,PI/2,'#f4f4f2',{w:.9,d:.55,h:2}),
    mk('bed',6.62,-5.0,0,'#9b1c2c',{w:.95,h:.8}),
    mk('dryrack',5.3,-4.4,0),mk('clutter',4.6,-6.1,0,'#3a3f47',{w:.6,d:.5,h:.6}),
@@ -1390,7 +1391,7 @@ for(const k in PRE.boys){const f=PRE.boys[k];PRE.boys[k]=()=>one(f())}
 const PROJ={flat:'الشقة',boys:'غرفة الأولاد'};
 
 /* ---------- state ---------- */
-const KEY=p=>'athath-'+p+'-v3';
+const KEY=p=>'athath-'+p+'-v4';
 let P='flat',S,sel=null,tab='sel',mode='orbit',cur=null,cut=true,focus=null;
 try{const v=localStorage.getItem('athath-proj');if(PRE[v])P=v}catch(e){}
 const hist=[];
@@ -1716,7 +1717,7 @@ function panel(){
   <h3>المشروع</h3><div class="row">${Object.entries(PROJ).map(([k,n])=>`<button class="btn${k===P?' on':''}" data-proj="${k}">${n}</button>`).join('')}</div>
   <h3>ابدأ من</h3><div class="row3"><button class="btn" data-pre="plan">الجديد</button><button class="btn" data-pre="now">الحالي</button><button class="btn" data-pre="empty">فاضي</button></div>
   ${multi()?`<h3>الغرفة</h3><div class="rooms">${S.rooms.map(x=>`<button class="btn${x===r?' on':''}" data-room="${x.id}">${esc(x.n)}</button>`).join('')}</div>`:''}
-  <h3>مقاسات «${esc(r.n)}»</h3>${rng('r-W','العرض',1.2,8,.05,r.W)}${rng('r-D','الطول',1.2,9,.05,r.D)}${rng('r-sl','ميلان الجدار السفلي',-1.5,1.5,.05,sl(r))}
+  <h3>مقاسات «${esc(r.n)}»</h3>${rng('r-W','العرض',1.2,8,.05,r.W)}${rng('r-D','الطول',1.2,9,.05,r.D)}${rng('r-sl','ميلان جدار المدخل (السفلي)',-1.5,1.5,.05,sl(r))}
   ${multi()?rng('r-x','يمين / يسار',-15,15,.05,r.x,'m')+rng('r-z','فوق / تحت',-15,15,.05,r.z,'m'):''}
   <h3>الأرضية</h3><div class="row">${FLOORS.map(([c,n])=>`<button class="btn${r.floor===c?' on':''}" data-floor="${c}">${n}</button>`).join('')}</div>
   <h3>لون الجدران</h3>${swHTML(WALLS,r.wall,'wall')}
