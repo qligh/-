@@ -1237,9 +1237,12 @@ const T={
  ac:{n:'مكيف شباك',wall:1,w:.66,h:.45,y:1.6,c:'#efece4'},
  split:{n:'مكيف سبليت',wall:1,w:.9,h:.3,y:2.1,c:'#efece4'},
  art:{n:'لوحة',wall:1,w:.45,h:.6,y:1.45,c:'#c7744f'},
- mirror:{n:'مرآة',wall:1,w:.6,h:1.5,y:.35,c:'oak'}
+ mirror:{n:'مرآة',wall:1,w:.6,h:1.5,y:.35,c:'oak'},
+ niche:{n:'طاقة',wall:1,w:.8,h:.8,y:1,c:'#f6f4f0'}
 };
-const HOLE={door:1,open:1};
+const HOLE={door:1,open:1,niche:1};
+const PASS={door:1,open:1};
+const holeY=i=>PASS[i.t]?0:i.y;
 const SW=[['oak','خشب فاتح'],['#f2f0ec','أبيض'],['#d9d4cb','بيج رمادي'],['#9aa79a','أخضر زيتي'],['#7d8fa6','أزرق رمادي'],['#2f4058','كحلي'],['#c7744f','تيراكوتا'],['#3a3f47','فحمي'],['#1d1f24','أسود'],['#c8312b','أحمر'],['#5a3a2a','خشب غامق'],['#b7bcc2','رمادي']];
 const WALLS=[['#f1eee8','أبيض دافئ'],['#e6e1d8','بيج فاتح'],['#dfe4e6','رمادي ضبابي'],['#dde3d8','أخضر فاتح'],['#e9ddd3','وردي رملي'],['#c9d6e3','أزرق فاتح']];
 const ACC=[['#33373e','فحمي'],['#2f4058','كحلي'],['#9aa79a','أخضر زيتي'],['#7d8fa6','أزرق رمادي'],['#c7744f','تيراكوتا'],['#d9d4cb','بيج']];
@@ -1511,6 +1514,7 @@ Object.assign(BUILD,{
   const pv=new THREE.Group();pv.position.set(-w/2,0,.03);pv.rotation.y=-1.25;g.add(pv);B(pv,w-.02,h-.01,.045,w/2,h/2,.0225,M(c),false);B(pv,.13,.025,.04,w-.14,h*.48,.07,M('#3a3f47'),false)},
  open(g,{w,h,c}){const fr=M(c);for(const s of[-1,1])B(g,.07,h+.04,.03,s*(w/2+.035),(h+.04)/2,.015,fr,false);B(g,w+.14,.07,.03,0,h+.035,.015,fr,false)},
  split(g,{w,h,y,c}){B(g,w,h,.22,0,y+h/2,.11,M(c));B(g,w*.9,.02,.01,0,y+.05,.225,M('#cfcac0'),false);const l=new THREE.Mesh(new THREE.CircleGeometry(.012,8),glow('#7fe08a'));l.position.set(w*.35,y+h*.6,.222);g.add(l)},
+ niche(g,{w,h,y,c}){const fr=M(c);for(const s of[-1,1])B(g,.06,h+.12,.03,s*(w/2+.03),y+h/2,.015,fr,false);B(g,w+.12,.06,.03,0,y+h+.03,.015,fr,false);B(g,w+.12,.05,.08,0,y-.025,.04,fr,false)},
  mirror(g,{w,h,y,c}){B(g,w,h,.025,0,y+h/2,.0125,M(c),false);const gl=new THREE.Mesh(new THREE.PlaneGeometry(w-.05,h-.05),glow('#d5dee6'));gl.position.set(0,y+h/2,.027);g.add(gl)},
  armchair(g,{w,d,h,c}){const m=M(c);B(g,w,.4,d,0,.2,0,m);B(g,w,h-.4,.16,0,.4+(h-.4)/2,-d/2+.08,m);for(const s of[-1,1])B(g,.14,.22,d,s*(w/2-.07),.51,0,m);B(g,w-.28,.1,d-.2,0,.45,.06,m)},
  table(g,{w,d,h,c}){B(g,w,.04,d,0,h-.02,0,M(c));const k=M('#2a2d33');for(const sx of[-1,1])for(const sz of[-1,1])C(g,.015,.015,h-.04,sx*(w/2-.06),(h-.04)/2,sz*(d/2-.06),k,8)},
@@ -1531,7 +1535,12 @@ Object.assign(BUILD,{
   const rnd=rng_(id*7+1);for(let i=0;i<5;i++){const ch=.25+rnd()*.3;B(g,.28,ch,.01,-w/2+.25+i*(w-.4)/4,h-ch/2,-d/2+(i%4)*d/4,M(['#f4f4f2','#e3a6c8','#cfd8e3','#f1e6c8'][(rnd()*4)|0]))}},
  iron(g,{w,d,h,c}){B(g,w,.03,d,0,h,0,M(c));const k=M('#55595f');for(const s of[-1,1]){const l=B(g,.025,h*1.12,.025,0,h/2,0,k);l.rotation.z=s*.45}},
  clutter(g,{w,d,h,c}){B(g,w,h*.75,d,0,h*.375,0,M(c));B(g,w*.7,h*.25,d*.8,w*.08,h*.875,0,M(c))},
- pwall(g,{w,d,h,c}){B(g,w,h,d,0,h/2,0,M(c));for(const z of[-1,1])B(g,w,.08,.012,0,.04,z*(d/2+.006),M('#f6f4f0'),false)}
+ pwall(g,{w,d,h,c,id}){const m=M(c),sm=M('#f6f4f0');
+  const hs=S.items.filter(i=>i.pw===id&&(HOLE[i.t]||i.t==='win')).map(i=>[i.o-i.w/2,i.o+i.w/2,holeY(i),Math.min(h,holeY(i)+i.h)]).sort((a,b)=>a[0]-b[0]);
+  const piece=(a,b,y0,y1)=>{if(b-a>.005&&y1-y0>.005)B(g,b-a,y1-y0,d,(a+b)/2,(y0+y1)/2,0,m)};
+  const sk=(a,b)=>{if(b-a>.01)for(const z of[-1,1])B(g,b-a,.08,.012,(a+b)/2,.04,z*(d/2+.006),sm,false)};
+  let c0=-w/2;for(const [a0,b0,y0,y1] of hs){const a=Math.max(a0,-w/2),b=Math.min(b0,w/2);if(b<=a)continue;const s0=Math.max(a,c0);if(a>c0){piece(c0,a,0,h);sk(c0,a)}piece(s0,b,y1,h);if(y0>0){piece(s0,b,0,y0);sk(s0,b)}c0=Math.max(c0,b)}
+  if(c0<w/2){piece(c0,w/2,0,h);sk(c0,w/2)}}
 });
 
 /* ---------- house shell ---------- */
@@ -1563,9 +1572,9 @@ function buildShell(){queueMicrotask(buildHandlesOnce);
 /* door and opening holes on wall k of room r, also from the neighbouring room's collinear wall */
 function holes(r,k){const out=[],g=geo(r,k),[ax,az]=axis(g),[nx,nz]=outN(g);
  for(const it of S.items){if(!HOLE[it.t])continue;const rr=rb(it.room);if(!rr)continue;
-  if(rr===r&&it.wall===k){out.push([it.o-it.w/2,it.o+it.w/2,it.h]);continue}
+  if(rr===r&&it.wall===k){out.push([it.o-it.w/2,it.o+it.w/2,holeY(it),holeY(it)+it.h]);continue}
   const gi=geo(rr,it.wall),[bx,bz]=axis(gi);if(Math.abs(ax*bx+az*bz)<.999)continue;const [X,Z]=wallPos(rr,it.wall,it.o);
-  if(Math.abs((X-g.cx)*nx+(Z-g.cz)*nz)>.25)continue;const s=(X-g.cx)*ax+(Z-g.cz)*az;out.push([s-it.w/2,s+it.w/2,it.h])}
+  if(Math.abs((X-g.cx)*nx+(Z-g.cz)*nz)>.25)continue;const s=(X-g.cx)*ax+(Z-g.cz)*az;out.push([s-it.w/2,s+it.w/2,holeY(it),holeY(it)+it.h])}
  return out.sort((a,b)=>a[0]-b[0])}
 function buildWalls(){
  wallsG.clear();walls=[];const H=S.H,skirt=clipM(M('#f6f4f0'));
@@ -1574,7 +1583,7 @@ function buildWalls(){
   const m=wallMat(k===(r.accW||'n')?r.accent:r.wall),ext=horiz(k)?L/2+WT:L/2;
   const piece=(a,b,y0,y1)=>{if(b-a>.005&&y1-y0>.005)B(g,b-a,y1-y0,WT,(a+b)/2,(y0+y1)/2,-WT/2,m,false)};
   const sk=(a,b)=>{a=Math.max(a,-L/2);b=Math.min(b,L/2);if(b-a>.01)B(g,b-a,.08,.012,(a+b)/2,.04,.006,skirt,false)};
-  let c0=-ext;for(const [a0,b0,hh] of holes(r,k)){const a=Math.max(a0,-ext),b=Math.min(b0,ext);if(b<=a)continue;if(a>c0){piece(c0,a,0,H);sk(c0,a)}piece(Math.max(a,c0),b,hh,H);c0=Math.max(c0,b)}
+  let c0=-ext;for(const [a0,b0,y0,y1] of holes(r,k)){const a=Math.max(a0,-ext),b=Math.min(b0,ext);if(b<=a)continue;const s0=Math.max(a,c0);if(a>c0){piece(c0,a,0,H);sk(c0,a)}piece(s0,b,y1,H);if(y0>0){piece(s0,b,0,y0);sk(s0,b)}c0=Math.max(c0,b)}
   if(c0<ext){piece(c0,ext,0,H);sk(c0,ext)}
   const [nx,nz]=outN(G),[ax,az]=axis(G);wallsG.add(g);walls.push({r,k,g,L,n:new THREE.Vector3(nx,0,nz),ax:new THREE.Vector3(ax,0,az),c:new THREE.Vector3(G.cx,0,G.cz)})}
  S.items.filter(i=>T[i.t].wall).forEach(syncItem)}
@@ -1585,6 +1594,7 @@ const objs=new Map();
 function ext(it){const c=Math.abs(Math.cos(it.r)),s=Math.abs(Math.sin(it.r));return[c*it.w/2+s*it.d/2,s*it.w/2+c*it.d/2]}
 function clampIt(it){
  if(it.t==='pwall')return;
+ if(T[it.t].wall&&it.pw){const pw=byId(it.pw);if(!pw)return;const L=pw.w;it.w=Math.min(it.w,Math.max(.2,L-.1));it.o=Math.max(-L/2+it.w/2,Math.min(L/2-it.w/2,it.o));it.h=Math.min(it.h,pw.h-.05);it.y=Math.max(0,Math.min(pw.h-it.h-.02,it.y));return}
  if(T[it.t].wall){let r=rb(it.room);if(!r){r=S.rooms[0];it.room=r.id}const L=wlen(r,it.wall);it.w=Math.min(it.w,L-.1);it.o=Math.max(-L/2+it.w/2,Math.min(L/2-it.w/2,it.o));it.h=Math.min(it.h,S.H-.05);it.y=Math.max(0,Math.min(S.H-it.h-.02,it.y));return}
  const r=roomAt(it.x,it.z),c=Math.cos(it.r),s=Math.sin(it.r);
  /* push the piece back inside, wall by wall, until no corner of its footprint pokes through */
@@ -1593,15 +1603,16 @@ function clampIt(it){
   if(v>0){it.x-=v*nx;it.z-=v*nz}}}
 function syncItem(it){const old=objs.get(it.id);if(old){old.parent&&old.parent.remove(old);old.traverse(o=>o.geometry&&o.geometry.dispose())}
  const g=new THREE.Group();BUILD[it.t](g,it);g.userData.id=it.id;
+ if(it.pw){const pg=objs.get(it.pw),pw=byId(it.pw);objs.set(it.id,g);if(!pg||!pw)return;const sd=it.side||1;g.position.set(it.o,0,sd*pw.d/2);g.rotation.y=sd<0?PI:0;g.traverse(o=>{if(o.material)o.material=clipM(o.material)});pg.add(g);if(sel===it.id)hl();return}
  if(T[it.t].wall){const r=rb(it.room),w=walls.find(w=>w.r===r&&w.k===it.wall);if(!w)return;g.position.set(it.o,0,0);g.traverse(o=>{if(o.material)o.material=clipM(o.material)});w.g.add(g)}
- else{g.position.set(it.x,it.y||0,it.z);g.rotation.y=it.r;if(it.t==='rug')g.traverse(o=>o.castShadow=false);if(it.t==='pwall')g.traverse(o=>{if(o.material)o.material=clipM(o.material)});itemsG.add(g)}
+ else{g.position.set(it.x,it.y||0,it.z);g.rotation.y=it.r;if(it.t==='rug')g.traverse(o=>o.castShadow=false);if(it.t==='pwall')g.traverse(o=>{if(o.material)o.material=clipM(o.material)});itemsG.add(g);if(it.t==='pwall'){objs.set(it.id,g);S.items.forEach(i=>{if(i.pw===it.id)syncItem(i)})}}
  objs.set(it.id,g);if(sel===it.id)hl()}
 function syncAll(){for(const g of objs.values())g.parent&&g.parent.remove(g);objs.clear();buildShell();S.items.filter(i=>!T[i.t].wall).forEach(syncItem)}
 const helper=new THREE.BoxHelper(new THREE.Object3D(),0xc7744f);helper.material.depthTest=false;helper.renderOrder=5;helper.visible=false;scene.add(helper);
 const vis=o=>{while(o){if(!o.visible)return false;o=o.parent}return true};
 function hl(){const g=objs.get(sel);helper.visible=!!g;if(g)helper.setFromObject(g)}
 const byId=id=>S.items.find(i=>i.id===id);
-const refresh=it=>HOLE[it.t]?buildWalls():syncItem(it);
+const refresh=it=>{if(it.pw){const pw=byId(it.pw);if(pw)syncItem(pw)}else if(HOLE[it.t])buildWalls();else syncItem(it)};
 
 /* ---------- camera & modes ---------- */
 let saved=null,yaw=0,pitch=0,tw=null;const keys={};
@@ -1683,6 +1694,9 @@ function wallHit(e){setRay(e);const o=ray.ray.origin,d=ray.ray.direction,top=Mat
   if(p.y<0||p.y>top+.3||Math.abs(a)>w.L/2)continue;best={t:tt,r:w.r,k:w.k,a}}
  return best}
 let drag=null,look=null,down=null;
+/* where the pointer meets a free wall's face, measured along the wall */
+function pwHit(e,pw){if(!pw)return null;setRay(e);const n=new THREE.Vector3(Math.sin(pw.r),0,Math.cos(pw.r)),c=new THREE.Vector3(pw.x,0,pw.z),pl=new THREE.Plane().setFromNormalAndCoplanarPoint(n,c),q=new THREE.Vector3();
+ if(!ray.ray.intersectPlane(pl,q))return null;return(q.x-pw.x)*Math.cos(pw.r)-(q.z-pw.z)*Math.sin(pw.r)}
 /* rotate knob: an orange dot in front of the selected piece; drag it around to turn the piece */
 const knob=new THREE.Group(),kM=new THREE.MeshBasicMaterial({color:new THREE.Color('#c7744f').convertSRGBToLinear(),depthTest:false,transparent:true});
 {const k=matchMedia('(pointer:coarse)').matches?1.6:1,b=new THREE.Mesh(new THREE.SphereGeometry(.11*k,18,12),kM);b.renderOrder=11;knob.add(b);knob.userData.ball=b;
@@ -1698,13 +1712,15 @@ stage.addEventListener('pointerdown',e=>{if(e.target!==cv)return;down={x:e.clien
  const it=pick(e);
  if(mode==='walk'){down.it=it;look={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId);return}
  down.it=it;if(!it||it.id!==sel)return;down.hit=true;
- if(T[it.t].wall){const h=wallHit(e);drag={it,wall:1,oa:h&&h.r.id===it.room&&h.k===it.wall?it.o-h.a:0,before:snap(),moved:false}}
+ if(it.pw){const a=pwHit(e,byId(it.pw));drag={it,pwd:1,oa:a===null?0:it.o-a,before:snap(),moved:false}}
+ else if(T[it.t].wall){const h=wallHit(e);drag={it,wall:1,oa:h&&h.r.id===it.room&&h.k===it.wall?it.o-h.a:0,before:snap(),moved:false}}
  else{const p=floorHit(e);if(!p)return;drag={it,ox:it.x-p.x,oz:it.z-p.z,before:snap(),moved:false}}
  ctl.enabled=false;cv.setPointerCapture(e.pointerId)},true);
 cv.addEventListener('pointermove',e=>{
  if(drag&&drag.walls)moveWallDrag(e);
  else if(drag&&drag.rot){setRay(e);const pl=new THREE.Plane(new THREE.Vector3(0,1,0),-drag.y),q=new THREE.Vector3();if(!ray.ray.intersectPlane(pl,q))return;const it=drag.it;
   let a=Math.atan2(q.x-it.x,q.z-it.z);if(!e.shiftKey)a=Math.round(a/(PI/36))*(PI/36);it.r=(a+2*PI)%(2*PI);clampIt(it);syncItem(it);drag.moved=true;const sr=$('#s-r');if(sr){sr.value=Math.round(it.r*180/PI);sr.nextElementSibling.textContent=sr.value+'°'}posOut()}
+ else if(drag&&drag.pwd){const it=drag.it,a=pwHit(e,byId(it.pw));if(a===null)return;it.o=Math.round((a+drag.oa)/.05)*.05;clampIt(it);refresh(it);drag.moved=true;posOut()}
  else if(drag&&drag.wall){const h=wallHit(e);if(!h)return;const it=drag.it;if(h.r.id!==it.room||h.k!==it.wall){it.room=h.r.id;it.wall=h.k;drag.oa=0}it.o=Math.round((h.a+drag.oa)/.05)*.05;clampIt(it);refresh(it);drag.moved=true;posOut()}
  else if(drag){const p=floorHit(e);if(!p)return;const it=drag.it;it.x=Math.round((p.x+drag.ox)/.05)*.05;it.z=Math.round((p.z+drag.oz)/.05)*.05;clampIt(it);const g=objs.get(it.id);g.position.x=it.x;g.position.z=it.z;hl();drag.moved=true;posOut()}
  else if(look){yaw-=(e.clientX-look.x)*.005;pitch=Math.max(-1.2,Math.min(1.2,pitch-(e.clientY-look.y)*.005));look={x:e.clientX,y:e.clientY};cam.rotation.set(pitch,yaw,0)}});
@@ -1713,9 +1729,9 @@ function up(e){if(drag){if(drag.moved){if(drag.walls){S.items.forEach(i=>{if(T[i
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 
 /* walking: stay inside a room, or pass through a door or an opening */
-function canStand(x,z){for(const it of S.items){if(it.t!=='pwall')continue;const dx=x-it.x,dz=z-it.z,c=Math.cos(it.r),s=Math.sin(it.r);if(Math.abs(dx*c-dz*s)<it.w/2+.15&&Math.abs(dx*s+dz*c)<it.d/2+.2)return false}
+function canStand(x,z){for(const it of S.items){if(it.t!=='pwall')continue;const dx=x-it.x,dz=z-it.z,c=Math.cos(it.r),s=Math.sin(it.r);const u=dx*c-dz*s;if(Math.abs(u)<it.w/2+.15&&Math.abs(dx*s+dz*c)<it.d/2+.2&&!S.items.some(i=>i.pw===it.id&&PASS[i.t]&&Math.abs(u-i.o)<i.w/2-.12))return false}
  for(const r of S.rooms)if(outBy(r,x,z)<-.2)return true;
- for(const it of S.items){if(!HOLE[it.t])continue;const r=rb(it.room);if(!r)continue;const g=geo(r,it.wall),[ax,az]=axis(g),[nx,nz]=outN(g),[X,Z]=wallPos(r,it.wall,it.o),a=Math.abs((x-X)*ax+(z-Z)*az),b=Math.abs((x-X)*nx+(z-Z)*nz);if(a<it.w/2-.12&&b<.6)return true}
+ for(const it of S.items){if(!PASS[it.t])continue;const r=rb(it.room);if(!r)continue;const g=geo(r,it.wall),[ax,az]=axis(g),[nx,nz]=outN(g),[X,Z]=wallPos(r,it.wall,it.o),a=Math.abs((x-X)*ax+(z-Z)*az),b=Math.abs((x-X)*nx+(z-Z)*nz);if(a<it.w/2-.12&&b<.6)return true}
  return false}
 for(const b of document.querySelectorAll('#pad button')){const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=1;b.setPointerCapture(e.pointerId)});for(const ev of['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>keys[k]=0)}
 const KM={KeyW:'f',ArrowUp:'f',KeyS:'b',ArrowDown:'b',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r'};
@@ -1736,11 +1752,16 @@ addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
 function select(id){sel=id;hl();if(id&&tab!=='sel')tab='sel';panel()}
 function act(a){const it=byId(sel);if(!it)return;push();
  if(a==='rot90'||a==='rot15'){it.r=(it.r+(a==='rot90'?PI/2:PI/12))%(2*PI);clampIt(it);syncItem(it)}
- else if(a==='wnext'){it.wall=NEXT[it.wall];clampIt(it);refresh(it)}
+ else if(a==='wnext'){if(it.pw)it.side=-(it.side||1);else it.wall=NEXT[it.wall];clampIt(it);refresh(it)}
  else if(a==='dup'){const n=Object.assign({},it,{id:++uid,x:it.x+.3,z:it.z+.3,o:(it.o||0)+it.w+.15});clampIt(n);S.items.push(n);refresh(n);sel=n.id;hl()}
- else if(a==='del'){S.items=S.items.filter(i=>i!==it);const g=objs.get(it.id);g&&g.parent&&g.parent.remove(g);objs.delete(it.id);sel=null;if(HOLE[it.t])buildWalls();hl()}
+ else if(a==='del'){const gone=S.items.filter(i=>i===it||i.pw===it.id);S.items=S.items.filter(i=>!gone.includes(i));for(const i of gone){const g=objs.get(i.id);g&&g.parent&&g.parent.remove(g);objs.delete(i.id)}sel=null;if(it.pw)refresh(it);else if(HOLE[it.t])buildWalls();hl()}
  save();panel()}
-function add(t){if(wed&&t!=='pwall')setWed(false);push();const r=rb(focus||cur)||S.rooms[0];const it=T[t].wall?mkR(t,r.id,'n',0):mk(t,r.x,r.z,0,undefined,t==='pwall'?{h:S.H,c:r.wall}:{});S.items.push(it);clampIt(it);refresh(it);if(wed&&t==='pwall'){buildHandles();panel()}else select(it.id);save()}
+/* put a door, window, opening or طاقة on a free wall */
+function attach(t,pw){push();const it=mkR(t,undefined,undefined,0);delete it.room;delete it.wall;it.pw=pw.id;it.side=1;
+ /* the free spot nearest the middle, so new pieces don't land on each other */
+ let best=0,bd=1e9;for(let o=-pw.w/2+it.w/2;o<=pw.w/2-it.w/2+1e-6;o+=.05)if(!S.items.some(i=>i.pw===pw.id&&Math.abs(i.o-o)<(i.w+it.w)/2+.05)&&Math.abs(o)<bd){bd=Math.abs(o);best=o}it.o=Math.round(best*20)/20;
+ S.items.push(it);clampIt(it);refresh(it);select(it.id);save()}
+function add(t){const s0=byId(sel);if(T[t].wall&&s0&&s0.t==='pwall')return attach(t,s0);if(wed&&t!=='pwall')setWed(false);push();const r=rb(focus||cur)||S.rooms[0];const it=T[t].wall?mkR(t,r.id,'n',0):mk(t,r.x,r.z,0,undefined,t==='pwall'?{h:S.H,c:r.wall}:{});S.items.push(it);clampIt(it);refresh(it);if(wed&&t==='pwall'){buildHandles();panel()}else select(it.id);save()}
 function rebuild(){syncAll();hl();fillFocus();panel()}
 function doUndo(){const s=hist.pop();if(!s)return;load(JSON.parse(s));if(!byId(sel))sel=null;rebuild();save();$('#b-undo').disabled=!hist.length}
 $('#b-undo').onclick=doUndo;$('#b-undo').disabled=true;
@@ -1754,31 +1775,33 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const swHTML=(list,curC,attr)=>`<div class="sws">${list.map(([c,n])=>`<button class="sw${c==='oak'?' oakbg':''}" style="${c==='oak'?'':'background:'+c}" data-${attr}="${c}" aria-pressed="${c===curC}" title="${n}" aria-label="${n}"></button>`).join('')}</div>`;
 const rng=(id,label,min,max,step,val,u)=>`<label class="rng"><span>${label}</span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"><output id="${id}-o">${u==='m'?val.toFixed(2)+' م':cm(val)+' سم'}</output></label>`;
 function names(){const cnt={},tot={};S.items.forEach(i=>tot[i.t]=(tot[i.t]||0)+1);return S.items.map(i=>{cnt[i.t]=(cnt[i.t]||0)+1;return[i,T[i.t].n+(tot[i.t]>1?' '+cnt[i.t]:'')]})}
-const roomOf=i=>T[i.t].wall?rb(i.room):roomAt(i.x,i.z);
+const roomOf=i=>{if(i.pw){const pw=byId(i.pw);return pw?roomAt(pw.x,pw.z):null}return T[i.t].wall?rb(i.room):roomAt(i.x,i.z)};
 function listHTML(){const L=names();if(!L.length)return'<div class="empty">ما فيه قطع. أضف من تبويب «إضافة».</div>';
  return S.rooms.map(r=>{const rows=L.filter(([i])=>roomOf(i)===r);return rows.length?`${multi()?`<h3>${esc(r.n)}</h3>`:''}<div class="list">${rows.map(([i,n])=>`<button data-pick="${i.id}" class="${i.id===sel?'cur':''}"><span>${n}</span><small>${cm(i.w)}×${cm(T[i.t].wall?i.h:i.d)}</small></button>`).join('')}</div>`:''}).join('')}
 function posOut(){const it=byId(sel),o=$('#pos');if(!it||!o)return;
+ if(it.pw){const pw=byId(it.pw);if(!pw)return;const L=pw.w;o.textContent=`على الجدار المضاف · ${(it.side||1)>0?'الوجه الأول':'الوجه الثاني'} · على بعد ${cm(it.o-it.w/2+L/2)} سم من طرفه`;const so=$('#s-o');if(so){so.min=-L/2;so.max=L/2;so.value=it.o;so.nextElementSibling.textContent=cm(it.o-it.w/2+L/2)+' سم'}return}
  if(T[it.t].wall){const r=rb(it.room),L=wlen(r,it.wall);o.textContent=`${r.n} · على بعد ${cm(it.o-it.w/2+L/2)} سم من طرف الجدار · اسحبه لأي جدار`;const so=$('#s-o');if(so){so.min=-L/2;so.max=L/2;so.value=it.o;so.nextElementSibling.textContent=cm(it.o-it.w/2+L/2)+' سم'}return}
  const r=roomAt(it.x,it.z);o.textContent=`${r.n} · عن الجدار الأيسر ${cm(it.x-(r.x-r.W/2))} سم · عن الجدار العلوي ${cm(it.z-(r.z-r.D/2))} سم`}
 function panel(){
  for(const k of['sel','add','room'])$('#t-'+k).setAttribute('aria-selected',k===tab);
  const b=$('#pbody'),it=byId(sel);let h='';
  if(tab==='sel'){
-  if(it&&T[it.t].wall){const nm=names().find(([i])=>i===it)[1],r=rb(it.room),L=wlen(r,it.wall);
+  if(it&&T[it.t].wall){const nm=names().find(([i])=>i===it)[1],L=it.pw?(byId(it.pw)||{w:2}).w:wlen(rb(it.room),it.wall);
    h=`<h2>${nm}</h2><p class="meta" id="pos"></p>
-   <div class="row3"><button class="btn" data-act="wnext">الجدار التالي</button><button class="btn" data-act="dup">نسخ</button><button class="btn warn" data-act="del">حذف</button></div>
+   <div class="row3"><button class="btn" data-act="wnext">${it.pw?'اقلبه للوجه الثاني':'الجدار التالي'}</button><button class="btn" data-act="dup">نسخ</button><button class="btn warn" data-act="del">حذف</button></div>
    <h3>المكان والمقاس</h3><label class="rng"><span>على الجدار</span><input type="range" id="s-o" min="${-L/2}" max="${L/2}" step=".05" value="${it.o}"><output></output></label>
-   ${rng('s-w','العرض',.4,3.5,.05,it.w)}${rng('s-h','الارتفاع',.3,2.6,.05,it.h)}${HOLE[it.t]?'':rng('s-y','عن الأرض',0,2.4,.05,it.y)}
+   ${rng('s-w','العرض',.4,3.5,.05,it.w)}${rng('s-h','الارتفاع',.3,2.6,.05,it.h)}${PASS[it.t]?'':rng('s-y','عن الأرض',0,2.4,.05,it.y)}
    <h3>${it.t==='win'?'لون الستارة':'اللون'}</h3>${swHTML(SW,it.c,'col')}
    ${listHTML()}`}
   else if(it){const nm=names().find(([i])=>i===it)[1],hasH=!['rug','wshelf'].includes(it.t),hasY=T[it.t].y!==undefined||it.t==='dryer';
    h=`<h2>${nm}</h2><p class="meta" id="pos"></p>
    <div class="row"><button class="btn" data-act="rot90">تدوير 90°</button><button class="btn" data-act="rot15">تدوير 15°</button><button class="btn" data-act="dup">نسخ</button><button class="btn warn" data-act="del">حذف</button></div>
    <h3>المقاس</h3>${rng('s-w',it.t==='pwall'?'الطول':'العرض',.2,it.t==='pwall'?9:3.6,.05,it.w)}${rng('s-d',it.t==='pwall'?'السماكة':'العمق',.05,2.6,.01,it.d)}${hasH?rng('s-h','الارتفاع',.2,S.H,.05,it.h):''}${hasY?rng('s-y','عن الأرض',0,2.2,.02,it.y):''}<label class="rng"><span>الزاوية</span><input type="range" id="s-r" min="0" max="355" step="5" value="${Math.round(it.r*180/PI)%360}"><output>${Math.round(it.r*180/PI)%360}°</output></label>
+   ${it.t==='pwall'?`<h3>أضف في هذا الجدار</h3><div class="row"><button class="btn" data-attach="door">باب</button><button class="btn" data-attach="win">نافذة</button><button class="btn" data-attach="open">فتحة بدون باب</button><button class="btn" data-attach="niche">طاقة</button></div>`:''}
    <h3>اللون</h3>${swHTML(SW,it.c,'col')}
    ${listHTML()}`}
   else h=`<div class="empty">اضغط على أي قطعة أو باب أو نافذة مرة عشان تختارها، وبعدها تقدر تسحبها وتلفّها. ما تتحرك القطعة إلا إذا كانت مختارة.</div>${listHTML()}`}
- else if(tab==='add'){const r=rb(focus||cur)||S.rooms[0];h=`<h2>أضف قطعة</h2><p class="meta">تنضاف في «${esc(r.n)}»، وبعدها اسحبها لمكانها.</p><div class="cat">${Object.entries(T).filter(([k])=>!['col','hutch'].includes(k)).map(([k,v])=>`<button data-add="${k}">${v.n}<small>${cm(v.w)}×${cm(v.wall?v.h:v.d)} سم</small></button>`).join('')}</div>`}
+ else if(tab==='add'){const r=rb(focus||cur)||S.rooms[0];h=`<h2>أضف قطعة</h2><p class="meta">${byId(sel)&&byId(sel).t==='pwall'?'الأبواب والنوافذ والطاقات تنضاف في الجدار اللي اخترته، والباقي':'تنضاف'} في «${esc(r.n)}»، وبعدها اسحبها لمكانها.</p><div class="cat">${Object.entries(T).filter(([k])=>!['col','hutch'].includes(k)).map(([k,v])=>`<button data-add="${k}">${v.n}<small>${cm(v.w)}×${cm(v.wall?v.h:v.d)} سم</small></button>`).join('')}</div>`}
  else{const r=rb(cur)||S.rooms[0];
   h=`<h2>${PROJ[P]}</h2>
   <h3>المشروع</h3><div class="row">${Object.entries(PROJ).map(([k,n])=>`<button class="btn${k===P?' on':''}" data-proj="${k}">${n}</button>`).join('')}</div>
@@ -1800,7 +1823,8 @@ function panel(){
 for(const k of['sel','add','room'])$('#t-'+k).onclick=()=>{tab=k;panel()};
 let sliding=false;
 $('#pbody').addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;const d=x.dataset,r=rb(cur)||S.rooms[0];
- if(d.act)act(d.act);else if(d.pick)select(+d.pick);else if(d.add)add(d.add);else if(d.pre)applyPreset(d.pre);else if(d.proj)switchProj(d.proj);
+ if(d.attach){const pw=byId(sel);if(pw&&pw.t==='pwall')attach(d.attach,pw)}
+ else if(d.act)act(d.act);else if(d.pick)select(+d.pick);else if(d.add)add(d.add);else if(d.pre)applyPreset(d.pre);else if(d.proj)switchProj(d.proj);
  else if(d.room){cur=d.room;panel()}
  else if(d.col){const it=byId(sel);push();it.c=d.col;delete it.c2;refresh(it);save();panel()}
  else if(d.accw){push();r.accW=NEXT[r.accW||'n'];buildWalls();save()}
